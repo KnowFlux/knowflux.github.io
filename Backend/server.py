@@ -969,6 +969,81 @@ class AdminHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
             except Exception as e:
                 self._send_json(500, {"success": False, "error": str(e)})
 
+        elif self.path == "/admin/update-page":
+            if not self._is_authenticated():
+                self._send_json(401, {"success": False, "error": "Unauthorized."})
+                return
+
+            try:
+                book_id = params.get("book_id", [""])[0].strip()
+                page_num_str = params.get("page_num", [""])[0].strip()
+                chapter_title = params.get("chapter_title", [""])[0].strip()
+                raw_content = params.get("main_content", [""])[0]
+
+                if not page_num_str or not page_num_str.isdigit():
+                    self._send_json(400, {"success": False, "error": "Valid page number is required."})
+                    return
+                page_num = int(page_num_str)
+                if not chapter_title:
+                    self._send_json(400, {"success": False, "error": "Chapter / page title is required."})
+                    return
+                if not raw_content.strip():
+                    self._send_json(400, {"success": False, "error": "Page content cannot be empty."})
+                    return
+                if not book_id:
+                    self._send_json(400, {"success": False, "error": "Missing 'book_id'."})
+                    return
+
+                data = load_books_data()
+                book_entry = find_book(data, book_id)
+                if book_entry is None:
+                    self._send_json(404, {"success": False, "error": f"Unknown book '{book_id}'."})
+                    return
+                idx = find_page_index(book_entry, page_num)
+                if idx == -1:
+                    # Editing never creates. Creating is the generate branch.
+                    self._send_json(404, {"success": False, "error": f"Page {page_num} not found in '{book_id}'."})
+                    return
+
+                # Render through build_page so an edit takes exactly the same
+                # path as a create. A bad slug raises LoreError here, which is
+                # caught below and becomes a 400 before anything is written.
+                rendered = build_page(book_id, page_num, chapter_title, raw_content)
+
+                page = book_entry["pages"][idx]
+                page["chapter_title"] = rendered["chapter_title"]
+                page["content"] = rendered["content"]
+                page["raw_content"] = rendered["raw_content"]
+
+                from datetime import datetime
+                data["lastUpdated"] = datetime.now().isoformat()
+
+                books_json_file = BASE_DIR / "books.json"
+                with open(books_json_file, "w", encoding="utf-8") as f:
+                    json.dump(data, f, indent=2, ensure_ascii=False)
+
+                # No re-sort: page_number is unchanged, and renumbering is out
+                # of scope. No save_books_json(): it rescans HTML on disk and
+                # would overwrite the entry we just wrote.
+                book_title = book_entry.get("title", book_id)
+                update_sitemap()
+                auto_commit(f"Update Page {page_num} of {book_title}")
+
+                self._send_json(200, {
+                    "success": True,
+                    "page_num": page_num,
+                    "book_id": book_id,
+                    "book_title": book_title,
+                })
+
+            except LoreError as e:
+                # Bad markers are the author's error, not the server's: 400 with
+                # a message the admin page can show. Nothing was written.
+                self._send_json(400, {"success": False, "error": str(e)})
+
+            except Exception as e:
+                self._send_json(500, {"success": False, "error": str(e)})
+
         elif self.path == "/admin/generate-poetry":
             if not self._is_authenticated():
                 self._send_json(401, {"success": False, "error": "Unauthorized."})

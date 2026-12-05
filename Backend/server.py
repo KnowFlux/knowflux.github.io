@@ -816,6 +816,12 @@ class AdminHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
         return token in SESSIONS
 
     def do_GET(self):
+        # self.path still carries the query string. Route on the bare path and
+        # parse the query separately: matching self.path directly would never
+        # fire for "/admin/pages?book=...", it would fall through to the static
+        # file server and 404 with an HTML body and no error message.
+        path, _, query = self.path.partition("?")
+
         if self.path in ("/admin", "/admin.html"):
             self.path = "/admin.html"
         elif self.path == "/admin/poetry-sections":
@@ -825,6 +831,72 @@ class AdminHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
             sections = get_poetry_sections()
             self._send_json(200, {"success": True, "sections": sections})
             return
+        elif path == "/admin/pages":
+            if not self._is_authenticated():
+                self._send_json(401, {"success": False, "error": "Unauthorized."})
+                return
+            book_id = urllib.parse.parse_qs(query).get("book", [""])[0]
+            if not book_id:
+                self._send_json(400, {"success": False, "error": "Missing 'book' parameter."})
+                return
+            book_entry = find_book(load_books_data(), book_id)
+            if book_entry is None:
+                self._send_json(404, {"success": False, "error": f"Unknown book '{book_id}'."})
+                return
+            pages = [
+                {
+                    "page_number": p.get("page_number"),
+                    "chapter_title": p.get("chapter_title", ""),
+                    # Drives the legacy warning: no raw_content means the page
+                    # predates 4.0 and cannot be edited without a lossy
+                    # HTML -> marker conversion.
+                    "has_raw": bool(p.get("raw_content")),
+                }
+                for p in sorted(
+                    book_entry.get("pages", []),
+                    key=lambda p: p.get("page_number", 0),
+                )
+            ]
+            self._send_json(200, {"success": True, "pages": pages})
+            return
+        elif path == "/admin/page":
+            if not self._is_authenticated():
+                self._send_json(401, {"success": False, "error": "Unauthorized."})
+                return
+            qs = urllib.parse.parse_qs(query)
+            book_id = qs.get("book", [""])[0]
+            raw_num = qs.get("page", [""])[0]
+            if not book_id or not raw_num:
+                self._send_json(400, {"success": False, "error": "Missing 'book' or 'page' parameter."})
+                return
+            try:
+                page_num = int(raw_num)
+            except ValueError:
+                self._send_json(400, {"success": False, "error": f"Page number '{raw_num}' is not an integer."})
+                return
+            book_entry = find_book(load_books_data(), book_id)
+            if book_entry is None:
+                self._send_json(404, {"success": False, "error": f"Unknown book '{book_id}'."})
+                return
+            idx = find_page_index(book_entry, page_num)
+            if idx == -1:
+                self._send_json(404, {"success": False, "error": f"Page {page_num} not found in '{book_id}'."})
+                return
+            page = book_entry["pages"][idx]
+            payload = {
+                "success": True,
+                "page_number": page.get("page_number"),
+                "chapter_title": page.get("chapter_title", ""),
+                "raw_content": page.get("raw_content", ""),
+                "has_raw": bool(page.get("raw_content")),
+            }
+            if not payload["has_raw"]:
+                # Legacy page: authored source is gone. Return rendered HTML so
+                # the UI can show something, but never fabricate raw_content.
+                payload["content"] = page.get("content", "")
+            self._send_json(200, payload)
+            return
+
         super().do_GET()
 
     def do_POST(self):

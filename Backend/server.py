@@ -7,6 +7,7 @@ import json
 import re
 import secrets
 import html
+import difflib
 from pathlib import Path
 import subprocess
 import os
@@ -61,11 +62,84 @@ SESSIONS = set()
 
 
 # ---------------------------------------------------------------------------
+# Lore links
+# ---------------------------------------------------------------------------
+#
+# Authoring syntax, typed in the admin textarea:
+#
+#     [#kaelen-voss]Kaelen Voss[/#kaelen-voss]
+#
+# Rendered once, at save time, into:
+#
+#     <span class="lore-link" data-lore-id="4">Kaelen Voss</span>
+#
+# so reader.html never guesses which words are links. Two rules:
+#
+#   1. Link text is plain text and may not contain "[". That one rule rules
+#      out nesting, [thought] inside a link, and a mangled closing tag.
+#   2. Anything still resembling a marker after substitution is an error,
+#      never silent output. A regex failing to match is not an error;
+#      shipping "[#kaelen-voss]" onto the page is.
+
+class LoreError(Exception):
+    """Bad lore marker in page content. Surfaces as HTTP 400, not 500."""
+
+
+LORE_MARKER_RE = re.compile(r'\[#([a-z0-9]+(?:-[a-z0-9]+)*)\](.*?)\[/#\1\]')
+
+
+def load_lore_slugs():
+    """Map slug -> entry id.
+
+    Read per call, not cached: admin saves are rare, and a stale map after
+    adding entry #26 would be a genuinely confusing bug.
+    """
+    data_file = BASE_DIR / "omni-dex-data.json"
+    data = json.loads(data_file.read_text(encoding="utf-8"))
+    return {entry["slug"]: entry["id"] for entry in data["entries"]}
+
+
+def _render_lore_markers(text, slug_map):
+    def replace(match):
+        slug, label = match.group(1), match.group(2)
+        if "[" in label:
+            raise LoreError(
+                f'Link text for "{slug}" may not contain "[". '
+                f'Link text must be plain text.'
+            )
+        if slug not in slug_map:
+            near = difflib.get_close_matches(slug, slug_map, n=3)
+            hint = f' Did you mean: {", ".join(near)}?' if near else ""
+            raise LoreError(f'Unknown lore entry "{slug}".{hint}')
+        return (
+            f'<span class="lore-link" data-lore-id="{slug_map[slug]}" '
+            f'role="button" tabindex="0">'
+            f'{html.escape(label)}</span>'
+        )
+
+    out = LORE_MARKER_RE.sub(replace, text)
+
+    leftover = re.search(r'\[/?#', out)
+    if leftover:
+        start = out.rfind("\n", 0, leftover.start()) + 1
+        snippet = out[start:start + 60].split("\n")[0]
+        raise LoreError(
+            f'Malformed or unclosed lore marker near: "{snippet}". '
+            f'Expected [#slug]text[/#slug], same slug both times.'
+        )
+
+    return out
+
+
+# ---------------------------------------------------------------------------
 # Content block parser (shared by Exploded and Pinnacle)
 # ---------------------------------------------------------------------------
 
 def parse_content_blocks(raw_content):
-    content = raw_content.replace('[thought]', '<span class="thoughtText">').replace('[/thought]', '</span>')
+    # Lore markers first, on raw text: once [thought] becomes a <span>, the
+    # link text is no longer plain and html.escape() would mangle it.
+    content = _render_lore_markers(raw_content, load_lore_slugs())
+    content = content.replace('[thought]', '<span class="thoughtText">').replace('[/thought]', '</span>')
     segments = []
     current_type = "normal"
     current_lines = []
@@ -124,6 +198,57 @@ def render_content_blocks(segments):
                 html += f"        <p>{p}</p>\n\n"
             html += "      </div>\n\n"
     return html
+
+
+def build_page(book_id, page_num, chapter_title, raw_content):
+    """Render raw authored text into the stored page dict.
+
+    Single source of truth for a page's stored form: `content` is ALWAYS
+    derived from `raw_content` here, so the two cannot drift. Raises
+    LoreError on a bad marker, before any caller has written to disk.
+    """
+    segments = parse_content_blocks(raw_content)
+    return {
+        "page_number": page_num,
+        "chapter_title": chapter_title,
+        "content": render_content_blocks(segments),
+        "raw_content": raw_content,
+        # Derived, never authored. reader.html serves pages from this file,
+        # so nothing exists on disk; the key is kept only to match the shape
+        # of every page already stored in books.json.
+        "file": "",
+        "url": f"reader.html?book={book_id}&page={page_num}",
+    }
+
+
+def load_books_data():
+    """books.json as a dict, or an empty shell if it is missing/corrupt."""
+    books_json_file = BASE_DIR / "books.json"
+    if books_json_file.exists():
+        try:
+            return json.loads(books_json_file.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            pass
+    return {"books": [], "poetry": {}, "lastUpdated": None}
+
+
+def find_book(data, book_id):
+    for b in data.get("books", []):
+        if b.get("id") == book_id:
+            return b
+    return None
+
+
+def find_page_index(book_entry, page_num):
+    """Index of the page with this page_number, or -1.
+
+    Page identity is page_number, never list position: URLs are derived from
+    it, so it is the only stable key (and the array is kept sorted).
+    """
+    for i, p in enumerate(book_entry.get("pages", [])):
+        if p.get("page_number") == page_num:
+            return i
+    return -1
 
 
 # ---------------------------------------------------------------------------
@@ -206,144 +331,22 @@ SUBSCRIBE_FOOTER = """\
     </div>
   </div>"""
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 # ---------------------------------------------------------------------------
 
 # Update books.json directly with a new book page (no HTML file created)
 # ---------------------------------------------------------------------------
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-def add_page_to_books_json(book_id, book_title, page_num, chapter_title, rendered_content):
+def add_page_to_books_json(book_id, book_title, page_num, chapter_title, raw_content):
     """
     Add a new page entry to books.json.
-    Parses raw content with [dream]/[thought]/[underline] markers into proper HTML.
+
+    Takes RAW authored text (markers unrendered) and stores both the rendered
+    `content` and the original `raw_content`, so the page can be re-edited
+    later without a lossy HTML->marker conversion. Rendering happens in
+    build_page(), which raises LoreError before anything is written.
     """
+    new_page = build_page(book_id, page_num, chapter_title, raw_content)
+
     books_json_file = BASE_DIR / "books.json"
     
     # Load existing data or start fresh
@@ -386,15 +389,6 @@ def add_page_to_books_json(book_id, book_title, page_num, chapter_title, rendere
         if p["page_number"] == page_num:
             return False, f"Page {page_num} already exists in {book_title}."
     
-    # Build the new page entry – pages are served dynamically via reader.html
-    new_page = {
-        "page_number": page_num,
-        "chapter_title": chapter_title,
-        "content": rendered_content,
-        "file": "",
-        "url": f"reader.html?book={book_id}&page={page_num}"
-    }
-    
     # Insert in sorted order
     book_entry["pages"].append(new_page)
     book_entry["pages"].sort(key=lambda x: x["page_number"])
@@ -408,97 +402,7 @@ def add_page_to_books_json(book_id, book_title, page_num, chapter_title, rendere
     
     return True, None
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 # ---------------------------------------------------------------------------
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 # Poetry
 # ---------------------------------------------------------------------------
@@ -961,11 +865,10 @@ class AdminHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 book_id = "exploded" if "exploded" in self.path else "pinnacle"
                 book_title = "Exploded" if book_id == "exploded" else "The Pinnacle of Reality"
 
-                segments = parse_content_blocks(raw_content)
-                rendered_content = render_content_blocks(segments)
-
+                # Hand over RAW text: rendering happens inside build_page, and
+                # rendering twice would mangle already-substituted markers.
                 success, error_msg = add_page_to_books_json(
-                    book_id, book_title, page_num, chapter_title, rendered_content
+                    book_id, book_title, page_num, chapter_title, raw_content
                 )
                 if not success:
                     self._send_json(400, {"success": False, "error": error_msg or "Could not add page."})
@@ -984,6 +887,12 @@ class AdminHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                     "book_id": book_id,
                     "book_title": book_title,
                 })
+
+            except LoreError as e:
+                # The author's content is wrong, not the server: 400 with a
+                # message the admin page can show. Nothing was written, since
+                # markers render before add_page_to_books_json runs.
+                self._send_json(400, {"success": False, "error": str(e)})
 
             except Exception as e:
                 self._send_json(500, {"success": False, "error": str(e)})

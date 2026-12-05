@@ -1046,7 +1046,10 @@ document.addEventListener('DOMContentLoaded', function() {
 document.addEventListener('DOMContentLoaded', function () {
   'use strict';
 
-  var CONTENT_SELECTOR = '.page-content, .poetry-content';
+  // Prose pages only. Poetry stopped using lore-lens when link authoring
+  // moved into the admin: the server bakes [#slug] markers into page HTML
+  // at save time, so nothing needs to be guessed on poetry pages.
+  var CONTENT_SELECTOR = '.page-content';
   if (!document.querySelector(CONTENT_SELECTOR)) return;
 
   // ---------- State ----------
@@ -1145,6 +1148,11 @@ document.addEventListener('DOMContentLoaded', function () {
     node.parentNode.replaceChild(frag, node);
   }
 
+  // LEGACY PATH - remove only once every page already in books.json has been
+  // converted to [#slug] markers. Until then this is what keeps links working
+  // on pages written before authoring moved into the admin. It is harmless on
+  // new pages: server-rendered .lore-link spans are skipped by the walker and
+  // pre-seed `seen`, so nothing gets linked twice.
   function scanRoot(root, seen) {
     if (!root || !matcher) return;
 
@@ -1473,8 +1481,8 @@ document.addEventListener('DOMContentLoaded', function () {
     })
     .then(function (data) {
       buildIndex(data);
-      scanAll();           // static pages (poetry)
-      observeContainers(); // dynamic pages (books)
+      scanAll();           // catches content injected before this fetch resolved
+      observeContainers(); // reader.js injects page HTML after its own fetch
     })
     .catch(function (err) {
       console.warn('Lore Lens: disabled —', err.message);

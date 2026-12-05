@@ -267,6 +267,24 @@
       color: white;
     }
 
+    /* Lore-link picker sits in the toolbar but is a <select>, not a toggle. */
+    .lore-select {
+      padding: 5px 10px;
+      border: 1.5px solid #ddd;
+      border-radius: 20px;
+      background: white;
+      font-family: 'Open Sans', sans-serif;
+      font-size: 13px;
+      color: #555;
+      cursor: pointer;
+      max-width: 220px;
+    }
+
+    .lore-select:disabled {
+      opacity: 0.5;
+      cursor: wait;
+    }
+
     /* Content type tabs */
     .content-type-tabs {
       display: flex;
@@ -471,6 +489,11 @@
               <button type="button" class="format-btn" data-marker="dream" data-target="pinnacle_content">Dream / Memory</button>
               <button type="button" class="format-btn" data-marker="thought" data-target="pinnacle_content">Thought</button>
               <button type="button" class="format-btn" data-marker="underline" data-target="pinnacle_content">Underline</button>
+              <span class="format-label">Lore:</span>
+              <select class="lore-select" id="pinnacle_lore" aria-label="Lore entry">
+                <option value="">Loading…</option>
+              </select>
+              <button type="button" class="format-btn" data-lore-target="pinnacle_content">Link</button>
             </div>
             <textarea id="pinnacle_content" name="main_content" rows="14" placeholder="Enter the page content here..." required></textarea>
             <span class="hint">Dream/Memory blocks render in a styled italic card. Thought text renders in blue italic inline. Underline renders as an orange horizontal line.</span>
@@ -553,6 +576,11 @@ Like a falling star" required></textarea>
               <button type="button" class="format-btn" data-marker="dream" data-target="exploded_content">Dream / Memory</button>
               <button type="button" class="format-btn" data-marker="thought" data-target="exploded_content">Thought</button>
               <button type="button" class="format-btn" data-marker="underline" data-target="exploded_content">Underline</button>
+              <span class="format-label">Lore:</span>
+              <select class="lore-select" id="exploded_lore" aria-label="Lore entry">
+                <option value="">Loading…</option>
+              </select>
+              <button type="button" class="format-btn" data-lore-target="exploded_content">Link</button>
             </div>
             <textarea id="exploded_content" name="main_content" rows="14" placeholder="Enter the page content here..." required></textarea>
             <span class="hint">Dream/Memory blocks render in a styled italic card. Thought text renders in blue italic inline. Underline renders as an orange horizontal line.</span>
@@ -644,10 +672,13 @@ Like a falling star" required></textarea>
       });
     });
 
-    // Format buttons (work across both book forms)
+    // Format buttons (work across both book forms). Only buttons carrying
+    // data-marker act as toggles; the lore "Link" button shares the class for
+    // styling but is handled separately below.
     document.querySelectorAll('.format-btn').forEach(function(btn) {
       btn.addEventListener('click', function() {
         const marker = this.dataset.marker;
+        if (!marker) return;
         const targetId = this.dataset.target;
         const textarea = document.getElementById(targetId);
         const start = textarea.selectionStart;
@@ -661,6 +692,87 @@ Like a falling star" required></textarea>
         textarea.selectionStart = textarea.selectionEnd = start + insert.length;
         textarea.focus();
         this.classList.toggle('active', !isActive);
+      });
+    });
+
+    // ---- Lore links -------------------------------------------------------
+    // A lore link is inline and paired, so it wraps the selection rather than
+    // inserting at the cursor like [dream] does. The label IS the selected
+    // text; the slug travels in the marker and is resolved server-side.
+    let loreSlugsLoaded = false;
+
+    function populateLoreSelects(entries) {
+      entries.sort(function(a, b) { return a.title.localeCompare(b.title); });
+      document.querySelectorAll('.lore-select').forEach(function(sel) {
+        sel.innerHTML = '<option value="">-- pick an entry --</option>';
+        entries.forEach(function(entry) {
+          const opt = document.createElement('option');
+          opt.value = entry.slug;
+          opt.textContent = entry.title;
+          sel.appendChild(opt);
+        });
+        sel.disabled = false;
+      });
+      loreSlugsLoaded = true;
+    }
+
+    async function loadLoreEntries() {
+      try {
+        // Absolute path on purpose: a relative fetch silently resolves to
+        // /Poetry/omni-dex-data.json on subpages, which is how lore-lens died.
+        const res = await fetch('/omni-dex-data.json');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (!data.entries || !data.entries.length) throw new Error('no entries');
+        populateLoreSelects(data.entries);
+      } catch (err) {
+        console.warn('Lore picker unavailable:', err.message);
+        document.querySelectorAll('.lore-select').forEach(function(sel) {
+          sel.innerHTML = '<option value="">(unavailable)</option>';
+          sel.disabled = true;
+        });
+      }
+    }
+
+    document.querySelectorAll('[data-lore-target]').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        const textarea = document.getElementById(this.dataset.loreTarget);
+        const select = document.getElementById(
+          this.dataset.loreTarget.split('_')[0] + '_lore'
+        );
+        if (!textarea || !select || !loreSlugsLoaded) return;
+
+        const slug = select.value;
+        if (!slug) {
+          alert('Pick a lore entry from the dropdown first.');
+          select.focus();
+          return;
+        }
+
+        const start = textarea.selectionStart;
+        const end = textarea.selectionEnd;
+        const selected = textarea.value.slice(start, end);
+
+        if (!selected.trim()) {
+          alert('Select the words that should become the link first.');
+          textarea.focus();
+          return;
+        }
+        if (selected.indexOf('[') !== -1) {
+          alert('Link text cannot contain "[". Select plain words only.');
+          textarea.focus();
+          return;
+        }
+
+        const marker = '[#' + slug + ']' + selected + '[/#' + slug + ']';
+        const val = textarea.value;
+        textarea.value = val.slice(0, start) + marker + val.slice(end);
+
+        // Leave the label selected so a mistake is one retype away.
+        const labelStart = start + slug.length + 3;
+        textarea.selectionStart = labelStart;
+        textarea.selectionEnd = labelStart + selected.length;
+        textarea.focus();
       });
     });
 
@@ -827,6 +939,12 @@ Like a falling star" required></textarea>
       btn.disabled = false;
       btn.textContent = 'GENERATE POEM';
     });
+
+    // Called at the very end of the script, on purpose: loadLoreEntries()
+    // touches loreSlugsLoaded, and `let` bindings are unusable before their
+    // own line runs. Waiting for full script execution avoids depending on
+    // microtask timing. Do not move this into the login block above.
+    loadLoreEntries();
 
   </script>
 

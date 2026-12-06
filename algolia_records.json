@@ -66,6 +66,12 @@
     "url": "/search.html"
   },
   {
+    "objectID": "reader.html?book=pinnacle&page=1",
+    "title": "Page 1 | Pinnacle",
+    "description": "Read KnowFlux books \u2014 immersive sci-fi and fantasy fiction.",
+    "url": "/reader.html?book=pinnacle&page=1"
+  },
+  {
     "objectID": "reader.html?book=exploded&page=1",
     "title": "Page 1 | Exploded",
     "description": "Read KnowFlux books \u2014 immersive sci-fi and fantasy fiction.",
@@ -166,23 +172,5 @@
     "title": "Page 17 | Exploded",
     "description": "Read KnowFlux books \u2014 immersive sci-fi and fantasy fiction.",
     "url": "/reader.html?book=exploded&page=17"
-  },
-  {
-    "objectID": "reader.html?book=exploded&page=18",
-    "title": "Page 18 | Exploded",
-    "description": "Read KnowFlux books \u2014 immersive sci-fi and fantasy fiction.",
-    "url": "/reader.html?book=exploded&page=18"
-  },
-  {
-    "objectID": "reader.html?book=exploded&page=19",
-    "title": "Page 19 | Exploded",
-    "description": "Read KnowFlux books \u2014 immersive sci-fi and fantasy fiction.",
-    "url": "/reader.html?book=exploded&page=19"
-  },
-  {
-    "objectID": "reader.html?book=pinnacle&page=1",
-    "title": "Page 1 | Pinnacle",
-    "description": "Read KnowFlux books \u2014 immersive sci-fi and fantasy fiction.",
-    "url": "/reader.html?book=pinnacle&page=1"
   }
 ]

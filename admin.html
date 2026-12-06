@@ -340,6 +340,29 @@
       display: flex;
     }
 
+    .legacy-warn {
+      background: #fff4e5;
+      border-left: 4px solid #f0a500;
+      color: #7a5800;
+      padding: 12px 16px;
+      margin-top: 12px;
+      font-size: 14px;
+      line-height: 1.6;
+      border-radius: 6px;
+    }
+
+    .legacy-preview {
+      margin-top: 10px;
+      max-height: 220px;
+      overflow-y: auto;
+      background: #fff;
+      border: 1px solid #eee;
+      padding: 12px 16px;
+      font-size: 13px;
+      line-height: 1.6;
+      color: #555;
+    }
+
     @media (max-width: 520px) {
       .field-row { flex-direction: column; }
       .section { padding: 20px 18px; }
@@ -468,10 +491,23 @@
       <form id="pinnacleForm">
         <div class="section">
           <div class="section-title">Page Info</div>
+          <div class="field" style="margin-bottom: 20px;">
+            <label for="pinnacle_mode">Mode</label>
+            <select id="pinnacle_mode">
+              <option value="create">Create New Page</option>
+              <option value="edit">Edit Existing Page</option>
+            </select>
+          </div>
           <div class="field-row">
-            <div class="field">
+            <div class="field" id="pinnacle_new_num">
               <label for="pinnacle_page_num">Page Number</label>
               <input type="number" id="pinnacle_page_num" name="page_num" min="1" placeholder="e.g. 9" required>
+            </div>
+            <div class="field" id="pinnacle_existing_num" style="display:none;">
+              <label for="pinnacle_existing_page">Select Page</label>
+              <select id="pinnacle_existing_page">
+                <option value="">Loading pages...</option>
+              </select>
             </div>
             <div class="field">
               <label for="pinnacle_chapter_title">Chapter / Page Title</label>
@@ -479,6 +515,7 @@
               <span class="hint">This appears as the subtitle under the page number.</span>
             </div>
           </div>
+          <div id="pinnacle_legacy_warn" class="legacy-warn" style="display:none;"></div>
         </div>
 
         <div class="section">
@@ -554,10 +591,23 @@ Like a falling star" required></textarea>
       <form id="explodedForm">
         <div class="section">
           <div class="section-title">Page Info</div>
+          <div class="field" style="margin-bottom: 20px;">
+            <label for="exploded_mode">Mode</label>
+            <select id="exploded_mode">
+              <option value="create">Create New Page</option>
+              <option value="edit">Edit Existing Page</option>
+            </select>
+          </div>
           <div class="field-row">
-            <div class="field">
+            <div class="field" id="exploded_new_num">
               <label for="exploded_page_num">Page Number</label>
               <input type="number" id="exploded_page_num" name="page_num" min="1" placeholder="e.g. 1" required>
+            </div>
+            <div class="field" id="exploded_existing_num" style="display:none;">
+              <label for="exploded_existing_page">Select Page</label>
+              <select id="exploded_existing_page">
+                <option value="">Loading pages...</option>
+              </select>
             </div>
             <div class="field">
               <label for="exploded_chapter_title">Chapter / Page Title</label>
@@ -565,6 +615,7 @@ Like a falling star" required></textarea>
               <span class="hint">This appears as the subtitle under the page number.</span>
             </div>
           </div>
+          <div id="exploded_legacy_warn" class="legacy-warn" style="display:none;"></div>
           <p class="hint" style="margin:0;">If the Exploded pages index doesn't exist yet, it will be created automatically.</p>
         </div>
 
@@ -827,41 +878,215 @@ Like a falling star" required></textarea>
       showOverlay();
     }
 
+    // ---- Edit mode ---------------------------------------------------------
+    // Per-form state so switching tabs does not bleed one book's page
+    // dropdown into the other.
+    const editorState = {
+      pinnacle: { token: 0, slug: 'pinnacle', pages: [] },
+      exploded: { token: 0, slug: 'exploded', pages: [] }
+    };
+
+    function bookFromForm(formId) {
+      return formId.indexOf('pinnacle') !== -1 ? 'pinnacle' : 'exploded';
+    }
+
+    function setMode(bookId, mode) {
+      const modeSel = document.getElementById(bookId + '_mode');
+      const existingNum = document.getElementById(bookId + '_existing_num');
+      const newNum = document.getElementById(bookId + '_new_num');
+      const pageNum = document.getElementById(bookId + '_page_num');
+      const existingPage = document.getElementById(bookId + '_existing_page');
+      const chapterTitle = document.getElementById(bookId + '_chapter_title');
+      const content = document.getElementById(bookId + '_content');
+      const warn = document.getElementById(bookId + '_legacy_warn');
+      const form = document.getElementById(bookId + 'Form');
+      const btn = form.querySelector('.generate-btn');
+
+      if (mode === 'edit') {
+        existingNum.style.display = 'flex';
+        newNum.style.display = 'none';
+        pageNum.required = false;
+        existingPage.required = true;
+        chapterTitle.disabled = true;
+        content.disabled = true;
+        warn.style.display = 'none';
+        btn.textContent = 'UPDATE PAGE';
+        // Clear stale values so we never silently submit a page the author
+        // is no longer looking at.
+        chapterTitle.value = '';
+        content.value = '';
+        populatePages(bookId);
+      } else {
+        existingNum.style.display = 'none';
+        newNum.style.display = 'flex';
+        pageNum.required = true;
+        existingPage.required = false;
+        chapterTitle.disabled = false;
+        content.disabled = false;
+        warn.style.display = 'none';
+        btn.textContent = 'GENERATE PAGE';
+      }
+    }
+
+    async function populatePages(bookId, selectedPageNum) {
+      const id = bookId === 'pinnacle' ? 'pinnacle_existing_page' : 'exploded_existing_page';
+      const select = document.getElementById(id);
+      const state = editorState[bookId];
+      const requestToken = ++state.token;
+
+      // Re-query on every switch away and back so a freshly generated page
+      // shows up without a manual browser refresh.
+      try {
+        const res = await fetch('/admin/pages?book=' + encodeURIComponent(state.slug), {
+          headers: { 'X-Auth-Token': getToken() }
+        });
+        if (requestToken !== state.token) return; // stale response
+        if (res.status === 401) { handleUnauth(); return; }
+        const data = await res.json();
+        if (data.success) {
+          state.pages = data.pages;
+          select.innerHTML = '<option value="">-- select a page --</option>';
+          data.pages.forEach(function(p) {
+            const opt = document.createElement('option');
+            opt.value = p.page_number;
+            opt.textContent = 'Page ' + p.page_number + ' — ' + (p.chapter_title || 'Untitled');
+            select.appendChild(opt);
+          });
+          // Keep the dropdown pointed at the page the author just worked
+          // with, so a refreshed list doesn't look like a blank selection.
+          if (selectedPageNum !== undefined && selectedPageNum !== null && selectedPageNum !== '') {
+            select.value = String(selectedPageNum);
+          }
+        }
+      } catch (err) {
+        select.innerHTML = '<option value="">(could not load)</option>';
+      }
+    }
+
+    async function loadPageForEdit(bookId, pageNum) {
+      const chapterTitle = document.getElementById(bookId + '_chapter_title');
+      const content = document.getElementById(bookId + '_content');
+      const warn = document.getElementById(bookId + '_legacy_warn');
+      const state = editorState[bookId];
+      const requestToken = ++state.token;
+
+      chapterTitle.disabled = true;
+      content.disabled = true;
+      warn.style.display = 'none';
+
+      try {
+        const res = await fetch('/admin/page?book=' + encodeURIComponent(state.slug) + '&page=' + encodeURIComponent(pageNum), {
+          headers: { 'X-Auth-Token': getToken() }
+        });
+        if (requestToken !== state.token) return;
+        if (res.status === 401) { handleUnauth(); return; }
+        const data = await res.json();
+        if (!data.success) {
+          showResult(false, '<div class="result-title">Could not load page</div>' + (data.error || ''));
+          return;
+        }
+
+        chapterTitle.value = data.chapter_title || '';
+        if (data.has_raw) {
+          // Raw text is the source of truth. Never hand the author HTML.
+          content.value = data.raw_content;
+          chapterTitle.disabled = false;
+          content.disabled = false;
+        } else {
+          // Legacy page: offer a read-only glimpse, but keep the form
+          // disabled so a save cannot fabricate a lossy raw_content.
+          content.value = '';
+          const preview = document.createElement('div');
+          preview.className = 'legacy-preview';
+          preview.innerHTML = data.content || '(no content)';
+          warn.innerHTML = '';
+          warn.appendChild(preview);
+          warn.style.display = 'block';
+        }
+      } catch (err) {
+        showResult(false, '<div class="result-title">Connection error</div>Could not reach the server.');
+      }
+    }
+
+    ['pinnacle_mode', 'exploded_mode'].forEach(function(id) {
+      document.getElementById(id).addEventListener('change', function() {
+        setMode(this.id.split('_')[0], this.value);
+      });
+    });
+
+    ['pinnacle_existing_page', 'exploded_existing_page'].forEach(function(id) {
+      document.getElementById(id).addEventListener('change', function() {
+        const bookId = this.id.split('_')[0];
+        const pageNum = this.value;
+        if (pageNum === '') {
+          document.getElementById(bookId + '_chapter_title').value = '';
+          document.getElementById(bookId + '_content').value = '';
+          return;
+        }
+        loadPageForEdit(bookId, pageNum);
+      });
+    });
+
     // Shared handler for Pinnacle and Exploded forms
     function handleBookForm(formId, endpoint, btnLabel) {
-      const bookId = endpoint.includes('exploded') ? 'exploded' : 'pinnacle';
+      const bookId = bookFromForm(formId);
       document.getElementById(formId).addEventListener('submit', async function(e) {
         e.preventDefault();
         const btn = this.querySelector('.generate-btn');
+        const modeSel = document.getElementById(bookId + '_mode');
+        const mode = modeSel.value;
+
+        if (mode === 'edit') {
+          const contentEl = document.getElementById(bookId + '_content');
+          const existingPage = document.getElementById(bookId + '_existing_page');
+          // A disabled textarea means one of two things: no page chosen yet,
+          // or a legacy page whose authored text is gone. Either way, never
+          // send a save — a legacy page would have its content wiped because
+          // disabled input isn't submitted and the server rejects empty.
+          if (contentEl.disabled) {
+            showResult(false, '<div class="result-title">Cannot update</div>Pick a page with editable text. Legacy pages (no raw text) must be re-entered manually.');
+            return;
+          }
+          // The dropdown has no name, so the hidden create field feeds
+          // page_num. Point it at the selected page before serializing.
+          const pageNumInput = document.getElementById(bookId + '_page_num');
+          pageNumInput.value = existingPage.value;
+        }
+
         btn.disabled = true;
-        btn.textContent = 'GENERATING...';
+        btn.textContent = mode === 'edit' ? 'UPDATING...' : 'GENERATING...';
         document.getElementById('result').style.display = 'none';
 
-        const body = new URLSearchParams(new FormData(this)).toString();
+        const body = new URLSearchParams(new FormData(this));
+        if (mode === 'edit') body.set('book_id', bookId);
+        const bodyStr = body.toString();
         try {
-          const res = await fetch(endpoint, {
+          const res = await fetch(mode === 'edit' ? '/admin/update-page' : endpoint, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/x-www-form-urlencoded',
               'X-Auth-Token': getToken()
             },
-            body: body
+            body: bodyStr
           });
 
-          if (res.status === 401) { handleUnauth(); btn.disabled = false; btn.textContent = btnLabel; return; }
+          if (res.status === 401) { handleUnauth(); btn.disabled = false; btn.textContent = mode === 'edit' ? 'UPDATE PAGE' : btnLabel; return; }
 
           const data = await res.json();
           if (data.success) {
             const pageNum = data.page_num;
+            const isEdit = mode === 'edit';
             showResult(true, `
-              <div class="result-title">Page ${pageNum} is ready!</div>
+              <div class="result-title">Page ${pageNum} is ${isEdit ? 'updated' : 'ready'}!</div>
               <ul>
-                <li>Page ${pageNum} has been added to <strong>books.json</strong>.</li>
-                <li>No HTML file was created — pages are now served dynamically via <strong>reader.html</strong>.</li>
+                <li>Page ${pageNum} has been ${isEdit ? 'updated in' : 'added to'} <strong>books.json</strong>.</li>
+                <li>No HTML file was ${isEdit ? 'touched' : 'created'} — pages are now served dynamically via <strong>reader.html</strong>.</li>
               </ul>
-              <br><a href="reader.html?book=${bookId}&page=${pageNum}" target="_blank">Preview the new page →</a>
+              <br><a href="reader.html?book=${bookId}&page=${pageNum}" target="_blank">Preview the page →</a>
             `);
-            this.reset();
+
+            if (isEdit) populatePages(bookId, pageNum);
+            if (!isEdit) this.reset();
             this.querySelectorAll('.format-btn').forEach(b => b.classList.remove('active'));
           } else {
             showResult(false, `<div class="result-title">Something went wrong</div>${data.error}`);
@@ -871,7 +1096,7 @@ Like a falling star" required></textarea>
         }
 
         btn.disabled = false;
-        btn.textContent = btnLabel;
+        btn.textContent = mode === 'edit' ? 'UPDATE PAGE' : 'GENERATE PAGE';
       });
     }
 

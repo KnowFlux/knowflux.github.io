@@ -154,16 +154,27 @@ promoMessages[currentIndex].style.display = 'block';
 const nav = document.getElementById('topMenu');
 const promo = document.getElementById('promo');
 let lastScrollY = window.scrollY;
+let peakScrollY = window.scrollY;   // lowest point reached while scrolling down
+const REVEAL_DISTANCE = 85;         // how far you must climb back up to reveal
 
 window.addEventListener('scroll', () => {
-if (window.scrollY > lastScrollY && window.scrollY > 100) {
+const y = window.scrollY;
+const goingDown = y > lastScrollY;
+
+if (goingDown && y > 100) {
+    // Hide, and move the "peak" down with you
     nav.classList.add('nav-hidden');
     promo.classList.add('nav-hidden');
-} else {
+    peakScrollY = y;
+} else if (y <= 100 || peakScrollY - y >= REVEAL_DISTANCE) {
+    // Reveal at the very top, or after climbing 85px
     nav.classList.remove('nav-hidden');
     promo.classList.remove('nav-hidden');
+    peakScrollY = y;
 }
-lastScrollY = window.scrollY;
+// Otherwise: scrolling up but < 85px so far -> stay hidden
+
+lastScrollY = y;
 });
 
 // ---------------------------------------------------------------------------

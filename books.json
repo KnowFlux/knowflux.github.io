@@ -179,6 +179,11 @@
           "title": "So Whispered the Wind",
           "file": "Poetry/sowhisperedthewind.html",
           "url": "/Poetry/sowhisperedthewind.html"
+        },
+        {
+          "title": "The Night's Frost",
+          "file": "Poetry/thenightsfrost.html",
+          "url": "/Poetry/thenightsfrost.html"
         }
       ],
       "Triplets": [
@@ -190,5 +195,5 @@
       ]
     }
   },
-  "lastUpdated": "2026-12-13T16:49:23.115436"
+  "lastUpdated": "2026-12-20T15:16:22.487618"
 }

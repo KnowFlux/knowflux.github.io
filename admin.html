@@ -363,6 +363,17 @@
       color: #555;
     }
 
+    .legacy-reauthor-btn {
+      margin-top: 12px;
+      background: #f0a500;
+      color: #17110a;
+      border: 0;
+      border-radius: 6px;
+      padding: 9px 14px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
     @media (max-width: 520px) {
       .field-row { flex-direction: column; }
       .section { padding: 20px 18px; }
@@ -993,14 +1004,27 @@ Like a falling star" required></textarea>
           chapterTitle.disabled = false;
           content.disabled = false;
         } else {
-          // Legacy page: offer a read-only glimpse, but keep the form
-          // disabled so a save cannot fabricate a lossy raw_content.
+          // Legacy page: preserve the original rendered preview, but offer an
+          // explicit human recovery path instead of inventing lossy raw text.
           content.value = '';
           const preview = document.createElement('div');
           preview.className = 'legacy-preview';
           preview.innerHTML = data.content || '(no content)';
+          const reauthor = document.createElement('button');
+          reauthor.type = 'button';
+          reauthor.className = 'legacy-reauthor-btn';
+          reauthor.textContent = 'Re-author this page';
+          reauthor.addEventListener('click', function() {
+            chapterTitle.disabled = false;
+            content.disabled = false;
+            content.value = '';
+            warn.style.display = 'none';
+            content.focus();
+          });
           warn.innerHTML = '';
+          warn.appendChild(document.createTextNode('This page is legacy and has no saved raw author text.'));
           warn.appendChild(preview);
+          warn.appendChild(reauthor);
           warn.style.display = 'block';
         }
       } catch (err) {

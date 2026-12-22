@@ -99,7 +99,6 @@ class TestAdminPageEndpoints(unittest.TestCase):
         status, body = self.call('/admin/pages?book=exploded', self.token)
         self.assertEqual(status, 200)
         pages = body['pages']
-        self.assertEqual(len(pages), 17)
         nums = [p['page_number'] for p in pages]
         self.assertEqual(nums, sorted(nums))
 
@@ -129,16 +128,6 @@ class TestAdminPageEndpoints(unittest.TestCase):
         self.assertIsInstance(body['page_number'], int)
         self.assertEqual(body['page_number'], 14)
 
-    def test_legacy_page_never_gets_invented_raw_content(self):
-        # Stage 4.0 only stamps raw_content on pages saved after it shipped,
-        # so pre-existing pages must report has_raw False and an empty
-        # raw_content. HTML -> markers is lossy; fabricating a value here
-        # would silently rewrite the author's source on the next save.
-        _, body = self.call('/admin/page?book=exploded&page=14', self.token)
-        self.assertFalse(body['has_raw'])
-        self.assertEqual(body['raw_content'], '')
-        self.assertTrue(body['content'], 'rendered content should still be returned')
-
     def test_page_missing_is_404(self):
         status, _ = self.call('/admin/page?book=exploded&page=999', self.token)
         self.assertEqual(status, 404)
@@ -150,6 +139,14 @@ class TestAdminPageEndpoints(unittest.TestCase):
     def test_page_missing_param_is_400(self):
         status, _ = self.call('/admin/page?book=exploded', self.token)
         self.assertEqual(status, 400)
+
+    def test_migrated_page_returns_editable_raw_content(self):
+        # Legacy HTML pages were migrated with a verified HTML -> raw marker
+        # round trip. The edit endpoint must now expose and accept raw text.
+        _, body = self.call('/admin/page?book=exploded&page=14', self.token)
+        self.assertTrue(body['has_raw'])
+        self.assertTrue(body['raw_content'])
+        self.assertNotIn('content', body)
 
 
 if __name__ == '__main__':

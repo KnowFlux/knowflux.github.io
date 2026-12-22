@@ -170,13 +170,17 @@ class TestUpdatePage(unittest.TestCase):
         self.assertEqual(len(self.sitemap_calls), 1)
 
     def test_page_number_unchanged_and_order_preserved(self):
+        def page_numbers():
+            data = json.loads((self.tmp / 'books.json').read_text(encoding='utf-8'))
+            book = next(b for b in data['books'] if b['id'] == 'exploded')
+            return [p['page_number'] for p in book['pages']]
+
+        before = page_numbers()
         status, _ = self.call('/admin/update-page', self.token, 'POST', body=self.payload())
         self.assertEqual(status, 200)
-        data = json.loads((self.tmp / 'books.json').read_text(encoding='utf-8'))
-        book = next(b for b in data['books'] if b['id'] == 'exploded')
-        nums = [p['page_number'] for p in book['pages']]
+        nums = page_numbers()
         self.assertEqual(nums, sorted(nums))
-        self.assertEqual(len(nums), 17, 'an edit must not add or remove pages')
+        self.assertEqual(nums, before, 'an edit must not add or remove pages')
 
 
 if __name__ == '__main__':

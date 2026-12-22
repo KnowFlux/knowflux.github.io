@@ -71,10 +71,10 @@
         {
           "page_number": 7,
           "chapter_title": "Ch. 1 | Command",
-          "content": "      <hr class=\"underline\"/>\n\n      <div class=\"dreamMemText\">\n\n        <p>Exploded felt jagged rocks underneath his talons. Bright light stabbed into his eyes, harsh red and slate grey refracting across his vision.\nWas all a dream, and this the reality?\nCraters. All around him. Deep gouges in the ground.\nHeat. Fire. Blazing red and orange.\nHe didn't want this. He wanted the dream. The safe, stone caverns. Not this.\nHe had to escape. He had to fly. He had to move.\nHis wings wouldn't lift. His eyes wouldn't close. And the screams... agony echoing in his ears. Burrowing. Pain.\nA command. A noise. A flash. Brilliance. The world an inferno.\nToo much.\nHis wings lifted — slowly, sluggishly, heavy.\nHis surroundings blurred. Brightened. Disappeared.</p>\n\n      </div>\n\n      <p>Soft glowslug light danced around him.</p>\n\n",
+          "content": "      <hr class=\"underline\"/>\n\n      <div class=\"dreamMemText\">\n\n        <p>Exploded felt jagged rocks underneath his talons.</p>\n\n        <p>Bright light stabbed into his eyes, harsh red and slate grey refracting across his vision.</p>\n\n        <p>Was all a dream, and this the reality?</p>\n\n        <p>Craters. All around him. Deep gouges in the ground.</p>\n\n        <p>Heat. Fire. Blazing red and orange.</p>\n\n        <p>He didn't want this. He wanted the dream. The safe, stone caverns. Not this.</p>\n\n        <p>He had to escape. He had to fly. He had to move.</p>\n\n        <p>His wings wouldn't lift. His eyes wouldn't close. And the screams... agony echoing in his ears. \nBurrowing. Pain.</p>\n\n        <p>A command. A noise. A flash. Brilliance. The world an inferno.</p>\n\n        <p>Too much.</p>\n\n        <p>His wings lifted — slowly, sluggishly, heavy.</p>\n\n        <p>His surroundings blurred. Brightened. Disappeared.</p>\n\n      </div>\n\n      <p>Soft glowslug light danced around him.</p>\n\n",
           "file": "",
           "url": "reader.html?book=exploded&page=7",
-          "raw_content": "[dream]\nExploded felt jagged rocks underneath his talons. Bright light stabbed into his eyes, harsh red and slate grey refracting across his vision.\nWas all a dream, and this the reality?\nCraters. All around him. Deep gouges in the ground.\nHeat. Fire. Blazing red and orange.\nHe didn't want this. He wanted the dream. The safe, stone caverns. Not this.\nHe had to escape. He had to fly. He had to move.\nHis wings wouldn't lift. His eyes wouldn't close. And the screams... agony echoing in his ears. Burrowing. Pain.\nA command. A noise. A flash. Brilliance. The world an inferno.\nToo much.\nHis wings lifted — slowly, sluggishly, heavy.\nHis surroundings blurred. Brightened. Disappeared.\n[/dream]\nSoft glowslug light danced around him."
+          "raw_content": "[dream]\nExploded felt jagged rocks underneath his talons. \n\nBright light stabbed into his eyes, harsh red and slate grey refracting across his vision.\n\nWas all a dream, and this the reality?\n\nCraters. All around him. Deep gouges in the ground.\n\nHeat. Fire. Blazing red and orange.\n\nHe didn't want this. He wanted the dream. The safe, stone caverns. Not this.\n\nHe had to escape. He had to fly. He had to move.\n\nHis wings wouldn't lift. His eyes wouldn't close. And the screams... agony echoing in his ears. \nBurrowing. Pain.\n\nA command. A noise. A flash. Brilliance. The world an inferno.\n\nToo much.\n\nHis wings lifted — slowly, sluggishly, heavy.\n\nHis surroundings blurred. Brightened. Disappeared.\n[/dream]\n\nSoft glowslug light danced around him."
         },
         {
           "page_number": 8,
@@ -214,5 +214,5 @@
       ]
     }
   },
-  "lastUpdated": "2026-12-22T15:16:56.832041"
+  "lastUpdated": "2026-12-22T21:27:29.611073"
 }

@@ -406,7 +406,7 @@ body.reading-page #scroll-progress-container::after {
   right:           -1px;
   top:             50%;
   transform:       translateY(-50%);
-  z-index:         1500;
+  z-index:         1497;
   width:           20px;
   height:          54px;
   background:      #fff;

@@ -973,7 +973,7 @@ document.addEventListener('DOMContentLoaded', function() {
     window.location.assign(url);
   }
 
-  function showBookmarkPrompt(link, destination, bookmarkUrl) {
+  function showBookmarkPrompt(link, bookmarks, continueText, messageText) {
     var previousPrompt = document.getElementById('bookmark-navigation-overlay');
     if (previousPrompt) previousPrompt.remove();
 
@@ -995,7 +995,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     var message = document.createElement('p');
     message.id = 'bookmark-navigation-message';
-    message.textContent = 'You have a saved page in ' + BOOK_NAMES[destination.book] + '. Would you like to open that page instead?';
+    message.textContent = messageText;
 
     var actions = document.createElement('div');
     actions.className = 'bookmark-navigation-actions';
@@ -1003,15 +1003,21 @@ document.addEventListener('DOMContentLoaded', function() {
     var continueButton = document.createElement('button');
     continueButton.type = 'button';
     continueButton.className = 'bookmark-navigation-secondary';
-    continueButton.textContent = 'Continue to selected page';
+    continueButton.textContent = continueText;
 
-    var bookmarkButton = document.createElement('button');
-    bookmarkButton.type = 'button';
-    bookmarkButton.className = 'bookmark-navigation-primary';
-    bookmarkButton.textContent = 'Go to bookmarked page';
-
+    bookmarks.forEach(function(bookmark) {
+      var bookmarkButton = document.createElement('button');
+      bookmarkButton.type = 'button';
+      bookmarkButton.className = 'bookmark-navigation-primary';
+      bookmarkButton.textContent = bookmarks.length === 1
+        ? 'Go to bookmarked page'
+        : 'Continue reading ' + BOOK_NAMES[bookmark.book];
+      bookmarkButton.addEventListener('click', function() {
+        finish(bookmark.url);
+      });
+      actions.appendChild(bookmarkButton);
+    });
     actions.appendChild(continueButton);
-    actions.appendChild(bookmarkButton);
     dialog.appendChild(title);
     dialog.appendChild(message);
     dialog.appendChild(actions);
@@ -1025,9 +1031,6 @@ document.addEventListener('DOMContentLoaded', function() {
     continueButton.addEventListener('click', function() {
       finish(link.href);
     });
-    bookmarkButton.addEventListener('click', function() {
-      finish(bookmarkUrl);
-    });
     overlay.addEventListener('click', function(event) {
       if (event.target === overlay) finish(link.href);
     });
@@ -1039,7 +1042,8 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     document.body.appendChild(overlay);
-    bookmarkButton.focus();
+    var firstBookmarkButton = actions.querySelector('.bookmark-navigation-primary');
+    (firstBookmarkButton || continueButton).focus();
   }
 
   function addPromptStyles() {
@@ -1067,20 +1071,54 @@ document.addEventListener('DOMContentLoaded', function() {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 
     var link = event.target.closest ? event.target.closest('a[href]') : null;
-    if (!link || link.hasAttribute('download') || link.closest('#book-content')) return;
+    if (!link || link.hasAttribute('download') || link.closest('.page-footer-action') || link.closest('#book-content')) return;
 
-    var selectedDestination = getBookDestination(link.href);
+    var linkDestination = new URL(link.href, window.location.href);
+    var isBooksMenuLink = link.closest('#topLinks, #mnav-overlay') && /\/aboutbook\.html$/.test(linkDestination.pathname);
+    if (isBooksMenuLink) {
+      var savedBookmarks = [];
+      Object.keys(BOOK_NAMES).forEach(function(book) {
+        var bookmarkValue = window.localStorage.getItem('knowflux-bookmark-' + book);
+        if (!bookmarkValue) return;
+
+        // Bookmark values are saved relative to the site root, not the current page.
+        var bookmarkedDestination = getBookDestination(new URL(bookmarkValue, window.location.origin + '/').href);
+        if (bookmarkedDestination && bookmarkedDestination.book === book) {
+          savedBookmarks.push({ book: book, url: bookmarkedDestination.url.href });
+        }
+      });
+
+      if (savedBookmarks.length) {
+        event.preventDefault();
+        showBookmarkPrompt(
+          link,
+          savedBookmarks,
+          'View all books',
+          savedBookmarks.length === 1
+            ? 'You have a saved page in ' + BOOK_NAMES[savedBookmarks[0].book] + '. Continue there or view all books?'
+            : 'You have saved pages in both books. Choose a bookmark or view all books.'
+        );
+      }
+      return;
+    }
+
+    var selectedDestination = getBookDestination(linkDestination.href);
     if (!selectedDestination) return;
 
     var bookmarkValue = window.localStorage.getItem('knowflux-bookmark-' + selectedDestination.book);
     if (!bookmarkValue) return;
 
-    var bookmarkedDestination = getBookDestination(bookmarkValue);
+    var bookmarkedDestination = getBookDestination(new URL(bookmarkValue, window.location.origin + '/').href);
     if (!bookmarkedDestination || bookmarkedDestination.book !== selectedDestination.book) return;
     if (destinationsMatch(selectedDestination.url, bookmarkedDestination.url)) return;
 
     event.preventDefault();
-    showBookmarkPrompt(link, selectedDestination, bookmarkedDestination.url.href);
+    showBookmarkPrompt(
+      link,
+      [{ book: selectedDestination.book, url: bookmarkedDestination.url.href }],
+      'Continue to selected page',
+      'You have a saved page in ' + BOOK_NAMES[selectedDestination.book] + '. Would you like to open that page instead?'
+    );
   });
 })();
 

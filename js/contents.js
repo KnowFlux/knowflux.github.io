@@ -24,33 +24,6 @@ tabs.forEach(function(tab) {
     });
 });
 
-// ── Apply Bookmarks: rewrite first-page links to bookmarked page ─────────
-window.applyBookmarks = function() {
-    var bookmarks = {
-    exploded: localStorage.getItem('knowflux-bookmark-exploded'),
-    pinnacle: localStorage.getItem('knowflux-bookmark-pinnacle')
-    };
-
-    var explodedFirstPage = 'reader.html?book=exploded&page=1'
-    var pinnacleFirstPage = 'reader.html?book=pinnacle&page=1'
-
-    // Find all links that point to the first page of either book
-    document.querySelectorAll('a[href="' + explodedFirstPage + '"]').forEach(function(link) {
-        if (bookmarks.exploded && bookmarks.exploded !== explodedFirstPage) {
-        link.setAttribute('data-original-href', explodedFirstPage);
-        link.href = bookmarks.exploded;
-        }
-    });
-    document.querySelectorAll('a[href="' + pinnacleFirstPage + '"]').forEach(function(link) {
-        if (bookmarks.pinnacle && bookmarks.pinnacle !== pinnacleFirstPage) {
-        link.setAttribute('data-original-href', pinnacleFirstPage);
-        link.href = bookmarks.pinnacle;
-        }
-    });
-    };
-
-// Run immediately on page load
-window.applyBookmarks();
 })();
 });
 
@@ -97,8 +70,6 @@ document.addEventListener('DOMContentLoaded', function() {
           panel.innerHTML = html;
         });
 
-        // Re-apply bookmarks now that links are freshly injected
-        if (window.applyBookmarks) window.applyBookmarks();
       })
       .catch(function(err) {
         console.error('Dynamic contents: could not load books.json', err);

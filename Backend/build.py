@@ -10,6 +10,7 @@ JS_MODULES = [
     ROOT_DIR / 'js/footer.js',
     ROOT_DIR / 'js/random.js',
     ROOT_DIR / 'js/main.js',
+    ROOT_DIR / 'js/bookmark-navigation.js',
     ROOT_DIR / 'js/contents.js',
     ROOT_DIR / 'js/lore-lens.js'
 ]

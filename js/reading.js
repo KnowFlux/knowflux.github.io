@@ -321,7 +321,6 @@ if (!isPoetryPage) {
         currentBookmark = pageUrl;
         }
         updateBookmarkBtn();
-        if (window.applyBookmarks) window.applyBookmarks();
     });
     })();
 }

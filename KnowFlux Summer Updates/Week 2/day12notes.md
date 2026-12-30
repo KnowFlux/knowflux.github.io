@@ -6,7 +6,7 @@ Refresh the site's favicon from PNG to JPEG, add the newest Exploded page (page 
 ## What We Did
 
 ### 1. Updated favicon across all HTML files
-- Changed `Images/favicon.png` to `Images/favicon.jpg` in every HTML page (index, aboutbook, poetry, reader, admin, comingsoon, feedback, search, contents, and the poetry subpages).
+- Changed `Images/favicon.png` to `Images/favicon.png` in every HTML page (index, aboutbook, poetry, reader, admin, comingsoon, feedback, search, contents, and the poetry subpages).
 - Ensured consistent icon display across the site.
 
 ### 2. Added Exploded page 18 and updated metadata

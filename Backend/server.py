@@ -302,7 +302,7 @@ COMMON_NAV = """\
           </li>
         </ul>
       </div>
-      <a class="logo" href="index.html"><img src="Images/favicon.jpg" alt="KnowFlux logo">KnowFlux</a>
+      <a class="logo" href="index.html"><img src="Images/favicon.png" alt="KnowFlux logo">KnowFlux</a>
     </div>
   </div>"""
 
@@ -449,7 +449,7 @@ def generate_poem_html(title, section_name, raw_content):
   <meta charset="utf-8" />
   <title>{safe_title} | KnowFlux</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Anton|Open+Sans">
-  <link rel="icon" type="image/png" href="../Images/favicon.jpg">
+  <link rel="icon" type="image/png" href="../Images/favicon.png">
   <link rel="stylesheet" href="../css/main.css">
   <link rel="stylesheet" href="../css/components.css">
   <link rel="stylesheet" href="../css/poetry.css">

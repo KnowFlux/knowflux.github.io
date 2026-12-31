@@ -1,10 +1,10 @@
 @import 'base.css';
 @import 'layout.css';
 @import 'navigation.css';
-@import 'reading.css';
+@import 'reading.css?cachebust=19';
 @import 'about.css';
 @import 'author.css';
-@import 'darkmode.css';
+@import 'darkmode.css?cachebust=19';
 @import 'components.css';
 @import 'responsive.css';
 @import 'search.css';

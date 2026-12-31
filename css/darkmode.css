@@ -246,7 +246,8 @@ html[data-dark-mode="true"] #rdr-bookmark-toggle.rdr-active {
   color: #90caf9;
 }
 
-html[data-dark-mode="true"] .rdr-auto-save-note {
+html[data-dark-mode="true"] .rdr-auto-save-note,
+html[data-dark-mode="true"] .rdr-shortcut-note {
   color: #aaa;
 }
 

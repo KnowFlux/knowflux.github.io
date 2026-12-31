@@ -479,11 +479,16 @@ body.reading-page #scroll-progress-container::after {
   opacity:    1;
 }
 
-.rdr-auto-save-note {
+.rdr-auto-save-note,
+.rdr-shortcut-note {
   padding:     3px 0;
   color:       #888;
   font-size:   11px;
   text-align:  center;
+}
+
+.rdr-shortcut-note {
+  line-height: 1.5;
 }
 
 

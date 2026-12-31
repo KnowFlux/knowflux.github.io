@@ -619,6 +619,7 @@ toolbar.innerHTML =
     '</div>' +
     '<div class="rdr-tb-section rdr-auto-save-section">' +
     '<div class="rdr-auto-save-note" role="status">Changes save automatically</div>' +
+    '<div class="rdr-shortcut-note">Alt/Option+Shift+F: Focus · Alt/Option+Shift+D: Dark</div>' +
     '</div>';
 
 settingsPanel.appendChild(toolbar);
@@ -695,18 +696,23 @@ toolbar.querySelectorAll('.rdr-width-btn').forEach(function(btn) {
 // Focus mode (only if button exists)
 const focusBtn = document.getElementById('rdr-focus-btn');
 if (focusBtn) {
-    focusBtn.addEventListener('click', function() {
-    var isFocus = document.body.classList.toggle('rdr-focus');
-    this.textContent = isFocus ? '\u2726 Exit Focus' : '\u2726 Focus Mode';
-    this.classList.toggle('rdr-active', isFocus);
-    persistReaderPreferences();
-    });
+    focusBtn.setAttribute('aria-keyshortcuts', 'Alt+Shift+F');
 }
+function toggleFocusMode() {
+    if (focusBtn) {
+    var isFocus = document.body.classList.toggle('rdr-focus');
+    focusBtn.textContent = isFocus ? '\u2726 Exit Focus' : '\u2726 Focus Mode';
+    focusBtn.classList.toggle('rdr-active', isFocus);
+    persistReaderPreferences();
+    }
+}
+if (focusBtn) focusBtn.addEventListener('click', toggleFocusMode);
 
 // ── Dark mode ──
 const darkBtn = document.getElementById('rdr-dark-btn');
+darkBtn.setAttribute('aria-keyshortcuts', 'Alt+Shift+D');
 if (savedDark) darkBtn.classList.add('rdr-active');
-darkBtn.addEventListener('click', function() {
+function toggleDarkMode() {
     const isCurrentlyDark = document.documentElement.getAttribute('data-dark-mode') === 'true';
     const newState = !isCurrentlyDark;
     if (newState) {
@@ -717,6 +723,22 @@ darkBtn.addEventListener('click', function() {
     darkBtn.classList.remove('rdr-active');
     }
     persistReaderPreferences();
+}
+darkBtn.addEventListener('click', toggleDarkMode);
+
+// Alt+Shift works as Option+Shift on macOS and Alt+Shift on Windows/Linux.
+document.addEventListener('keydown', function(event) {
+    const target = event.target;
+    const isTyping = target && (target.isContentEditable || (target.closest && target.closest('input, textarea, select')));
+    if (event.repeat || isTyping || !event.altKey || !event.shiftKey || event.ctrlKey || event.metaKey) return;
+
+    if (event.code === 'KeyF') {
+    event.preventDefault();
+    toggleFocusMode();
+    } else if (event.code === 'KeyD') {
+    event.preventDefault();
+    toggleDarkMode();
+    }
 });
 
 // ── Bookmark button (only for books) ──

@@ -18,28 +18,47 @@ promoMessages[currentIndex].style.display = 'block';
 const nav = document.getElementById('topMenu');
 const promo = document.getElementById('promo');
 let lastScrollY = window.scrollY;
-let peakScrollY = window.scrollY;   // lowest point reached while scrolling down
-const REVEAL_DISTANCE = 85;         // how far you must climb back up to reveal
+let lastScrollTime = performance.now();
+let upwardScrollStartedAt = 0;
+let upwardIntentTimer = null;
+const FAST_UPWARD_SPEED = 0.7;       // pixels per millisecond
+const SUSTAINED_UPWARD_TIME = 180;   // reveal after a deliberate slower upward gesture
 
 window.addEventListener('scroll', () => {
+const now = performance.now();
 const y = window.scrollY;
-const goingDown = y > lastScrollY;
+const deltaY = y - lastScrollY;
+const elapsed = Math.max(now - lastScrollTime, 1);
+const speed = Math.abs(deltaY) / elapsed;
 
-if (goingDown && y > 100) {
-    // Hide, and move the "peak" down with you
+if (deltaY > 0 && y > 100) {
+    // Keep hiding on downward scroll, unchanged.
     nav.classList.add('nav-hidden');
     promo.classList.add('nav-hidden');
-    peakScrollY = y;
-} else if (y <= 100 || peakScrollY - y >= REVEAL_DISTANCE) {
-    // Reveal at the very top, or after climbing 85px
+    upwardScrollStartedAt = 0;
+    clearTimeout(upwardIntentTimer);
+} else if (y <= 100) {
+    // Always show the header near the top of the page.
     nav.classList.remove('nav-hidden');
     promo.classList.remove('nav-hidden');
-    peakScrollY = y;
+    upwardScrollStartedAt = 0;
+    clearTimeout(upwardIntentTimer);
+} else if (deltaY < 0) {
+    if (!upwardScrollStartedAt) upwardScrollStartedAt = now;
+    if (speed >= FAST_UPWARD_SPEED || now - upwardScrollStartedAt >= SUSTAINED_UPWARD_TIME) {
+    // Reveal immediately for a quick upward gesture, or after a sustained slower one.
+    nav.classList.remove('nav-hidden');
+    promo.classList.remove('nav-hidden');
+    }
+    clearTimeout(upwardIntentTimer);
+    upwardIntentTimer = setTimeout(() => { upwardScrollStartedAt = 0; }, 140);
+} else {
+    upwardScrollStartedAt = 0;
 }
-// Otherwise: scrolling up but < 85px so far -> stay hidden
 
 lastScrollY = y;
-});
+lastScrollTime = now;
+}, { passive: true });
 
 // ---------------------------------------------------------------------------
 // Desktop: Click-to-open navigation for cleaner menu interaction

@@ -435,6 +435,57 @@ body.reading-page #scroll-progress-container::after {
   color:      #fff;
 }
 
+#rdr-bookmark-toggle {
+  position:        fixed;
+  right:           14px;
+  bottom:          78px;
+  z-index:         1398;
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+  width:           40px;
+  height:          40px;
+  padding:         0;
+  color:           #555;
+  background:      rgba(255, 255, 255, 0.92);
+  border:          1px solid rgba(0, 0, 0, 0.24);
+  border-radius:   50%;
+  box-shadow:      0 2px 8px rgba(0, 0, 0, 0.12);
+  cursor:          pointer;
+  opacity:         0.72;
+  transition:      opacity 0.16s ease, color 0.16s ease, background 0.16s ease;
+}
+
+#rdr-bookmark-toggle:hover,
+#rdr-bookmark-toggle:focus-visible {
+  opacity:    1;
+  color:      #222;
+  background: #fff;
+}
+
+#rdr-bookmark-toggle svg {
+  width:  18px;
+  height: 18px;
+  fill:   none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#rdr-bookmark-toggle.rdr-active {
+  color:      #2878d0;
+  background: #eaf3ff;
+  opacity:    1;
+}
+
+.rdr-auto-save-note {
+  padding:     3px 0;
+  color:       #888;
+  font-size:   11px;
+  text-align:  center;
+}
+
 
 /* --------------------------------------------------------------------------
    15. Reader Settings — slide-over overlay backdrop + panel
@@ -615,24 +666,20 @@ body.reading-page #scroll-progress-container::after {
 body.reading-page.rdr-focus #promo,
 body.reading-page.rdr-focus #topMenu,
 body.reading-page.rdr-focus #scroll-progress-container,
+body.reading-page.rdr-focus #footer,
 body.reading-page.rdr-focus #copyright,
-body.reading-page.rdr-focus .page-footer-action {
-  opacity:         0.07;
-  transition:      opacity 0.4s ease;
-  pointer-events:  none;
+body.reading-page.rdr-focus .page-footer-action,
+body.reading-page.rdr-focus #rdr-bookmark-toggle,
+body.reading-page.rdr-focus #rdr-back-top {
+  display: none !important;
 }
 
 /* Keep the toolbar accessible in focus mode */
 body.reading-page.rdr-focus #rdr-toolbar-toggle,
 body.reading-page.rdr-focus #rdr-settings-panel,
-body.reading-page.rdr-focus #rdr-settings-overlay,
-body.reading-page.rdr-focus #rdr-back-top {
+body.reading-page.rdr-focus #rdr-settings-overlay {
   opacity:        1 !important;
   pointer-events: all !important;
-}
-
-body.reading-page.rdr-focus .page-content {
-  color: #111;
 }
 
 

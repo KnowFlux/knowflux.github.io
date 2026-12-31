@@ -235,6 +235,21 @@ html[data-dark-mode="true"] .rdr-full-btn {
   border-color: #444;
 }
 
+html[data-dark-mode="true"] #rdr-bookmark-toggle {
+  background: #2a2a2a;
+  color: var(--text-color);
+  border-color: #444;
+}
+
+html[data-dark-mode="true"] #rdr-bookmark-toggle.rdr-active {
+  background: #18304b;
+  color: #90caf9;
+}
+
+html[data-dark-mode="true"] .rdr-auto-save-note {
+  color: #aaa;
+}
+
 html[data-dark-mode="true"] .rdr-ctrl-btn:hover,
 html[data-dark-mode="true"] .rdr-full-btn:hover {
   background-color: #333;

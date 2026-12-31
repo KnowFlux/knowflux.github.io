@@ -44,23 +44,32 @@ const FONT_SIZES    = ['rdr-text-sm', 'rdr-text-md', 'rdr-text-lg', 'rdr-text-xl
 const WIDTHS        = ['rdr-width-narrow', 'rdr-width-normal', 'rdr-width-wide'];
 const FONT_FAMILIES = ['rdr-font-normal', 'rdr-font-garamond', 'rdr-font-lora'];
 
-const PREFERENCES_SAVED = 'rdr-preferences-saved';
-const preferencesSaved = localStorage.getItem(PREFERENCES_SAVED) === 'true';
+const READING_DARK_MODE_KEY = 'knowflux-reading-dark-mode';
+var savedSize  = localStorage.getItem('rdr-font-size')   || 'rdr-text-md';
+var savedWidth = localStorage.getItem('rdr-width')       || 'rdr-width-normal';
+var savedFont  = localStorage.getItem('rdr-font-family') || 'rdr-font-normal';
+var savedFocus = localStorage.getItem('rdr-focus') === 'true';
+var savedDark  = localStorage.getItem(READING_DARK_MODE_KEY) === 'true';
 
-var savedSize  = 'rdr-text-md';
-var savedWidth = 'rdr-width-normal';
-var savedFont  = 'rdr-font-normal';
-var savedFocus = false;
-
-if (preferencesSaved) {
-    savedSize  = localStorage.getItem('rdr-font-size')   || 'rdr-text-md';
-    savedWidth = localStorage.getItem('rdr-width')       || 'rdr-width-normal';
-    savedFont  = localStorage.getItem('rdr-font-family') || 'rdr-font-normal';
-    savedFocus = localStorage.getItem('rdr-focus')       === 'true';
-}
+if (FONT_SIZES.indexOf(savedSize) === -1) savedSize = 'rdr-text-md';
+if (WIDTHS.indexOf(savedWidth) === -1) savedWidth = 'rdr-width-normal';
+if (FONT_FAMILIES.indexOf(savedFont) === -1) savedFont = 'rdr-font-normal';
 
 document.body.classList.add(savedSize, savedWidth, savedFont);
 if (savedFocus) document.body.classList.add('rdr-focus');
+if (savedDark) document.documentElement.setAttribute('data-dark-mode', 'true');
+
+function persistReaderPreferences() {
+    var currentSize = FONT_SIZES.find(function(value) { return document.body.classList.contains(value); }) || 'rdr-text-md';
+    var currentWidth = WIDTHS.find(function(value) { return document.body.classList.contains(value); }) || 'rdr-width-normal';
+    var currentFont = FONT_FAMILIES.find(function(value) { return document.body.classList.contains(value); }) || 'rdr-font-normal';
+
+    localStorage.setItem('rdr-font-size', currentSize);
+    localStorage.setItem('rdr-width', currentWidth);
+    localStorage.setItem('rdr-font-family', currentFont);
+    localStorage.setItem('rdr-focus', document.body.classList.contains('rdr-focus'));
+    localStorage.setItem(READING_DARK_MODE_KEY, document.documentElement.getAttribute('data-dark-mode') === 'true');
+}
 
 // ── Word count + reading time (only for book pages) ──
 if (!isPoetryPage) {
@@ -89,6 +98,17 @@ toggleBtn.setAttribute('aria-label', 'Reading settings');
 toggleBtn.setAttribute('aria-expanded', 'false');
 toggleBtn.innerHTML = '&#x22EE;';
 document.body.appendChild(toggleBtn);
+
+// Standalone bookmark icon: available on book pages without opening Display settings.
+if (!isPoetryPage) {
+    const bookmarkToggle = document.createElement('button');
+    bookmarkToggle.id = 'rdr-bookmark-toggle';
+    bookmarkToggle.setAttribute('aria-label', 'Bookmark this page');
+    bookmarkToggle.setAttribute('aria-pressed', 'false');
+    bookmarkToggle.title = 'Bookmark this page';
+    bookmarkToggle.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.75A1.75 1.75 0 0 1 7.75 2h8.5A1.75 1.75 0 0 1 18 3.75V22l-6-4-6 4V3.75Z"/></svg>';
+    document.body.appendChild(bookmarkToggle);
+}
 
 // ── Slide-over backdrop overlay ──
 const settingsOverlay = document.createElement('div');
@@ -142,30 +162,19 @@ toolbar.innerHTML =
     '</div>' +
     '</div>' +
     widthSection +
-    // Focus mode: only for book pages
-    (isPoetryPage ? '' :
     '<div class="rdr-tb-section">' +
         '<button class="rdr-full-btn" id="rdr-focus-btn">' +
         (savedFocus ? '\u2726 Exit Focus' : '\u2726 Focus Mode') +
         '</button>' +
-    '</div>') +
+    '</div>' +
     '<div class="rdr-tb-section">' +
     '<button class="rdr-full-btn" id="rdr-dark-btn">' +
         '\ud83c\udf19 Dark Mode' +
     '</button>' +
     '</div>' +
-    '<div class="rdr-tb-section rdr-save-section">' +
-    '<button class="rdr-full-btn" id="rdr-save-btn">' +
-        '\ud83d\udcbe Save Preferences' +
-    '</button>' +
-    '</div>' +
-    // Bookmark: only for book pages
-    (isPoetryPage ? '' :
-    '<div class="rdr-tb-section rdr-bookmark-section">' +
-        '<button class="rdr-full-btn" id="rdr-bookmark-btn">' +
-        '\ud83d\udccd Bookmark' +
-        '</button>' +
-    '</div>');
+    '<div class="rdr-tb-section rdr-auto-save-section">' +
+    '<div class="rdr-auto-save-note" role="status">Changes save automatically</div>' +
+    '</div>';
 
 settingsPanel.appendChild(toolbar);
 
@@ -176,7 +185,7 @@ const initFontBtn  = toolbar.querySelector('[data-font="'  + savedFont  + '"]');
 if (initSizeBtn)  initSizeBtn.classList.add('rdr-active');
 if (initWidthBtn) initWidthBtn.classList.add('rdr-active');
 if (initFontBtn)  initFontBtn.classList.add('rdr-active');
-if (savedFocus && !isPoetryPage) {
+if (savedFocus) {
     const focusBtn = document.getElementById('rdr-focus-btn');
     if (focusBtn) focusBtn.classList.add('rdr-active');
 }
@@ -210,6 +219,7 @@ toolbar.querySelectorAll('.rdr-font-btn').forEach(function(btn) {
     document.body.classList.add(f);
     toolbar.querySelectorAll('.rdr-font-btn').forEach(function(b) { b.classList.remove('rdr-active'); });
     this.classList.add('rdr-active');
+    persistReaderPreferences();
     }.bind(btn));
 });
 
@@ -221,6 +231,7 @@ toolbar.querySelectorAll('.rdr-size-btn').forEach(function(btn) {
     document.body.classList.add(size);
     toolbar.querySelectorAll('.rdr-size-btn').forEach(function(b) { b.classList.remove('rdr-active'); });
     this.classList.add('rdr-active');
+    persistReaderPreferences();
     }.bind(btn));
 });
 
@@ -232,6 +243,7 @@ toolbar.querySelectorAll('.rdr-width-btn').forEach(function(btn) {
     document.body.classList.add(w);
     toolbar.querySelectorAll('.rdr-width-btn').forEach(function(b) { b.classList.remove('rdr-active'); });
     this.classList.add('rdr-active');
+    persistReaderPreferences();
     }.bind(btn));
 });
 
@@ -242,17 +254,13 @@ if (focusBtn) {
     var isFocus = document.body.classList.toggle('rdr-focus');
     this.textContent = isFocus ? '\u2726 Exit Focus' : '\u2726 Focus Mode';
     this.classList.toggle('rdr-active', isFocus);
+    persistReaderPreferences();
     });
 }
 
 // ── Dark mode ──
-const READING_DARK_MODE_KEY = 'knowflux-reading-dark-mode';
 const darkBtn = document.getElementById('rdr-dark-btn');
-const isDarkEnabled = preferencesSaved && localStorage.getItem(READING_DARK_MODE_KEY) === 'true';
-if (isDarkEnabled) {
-    document.documentElement.setAttribute('data-dark-mode', 'true');
-    darkBtn.classList.add('rdr-active');
-}
+if (savedDark) darkBtn.classList.add('rdr-active');
 darkBtn.addEventListener('click', function() {
     const isCurrentlyDark = document.documentElement.getAttribute('data-dark-mode') === 'true';
     const newState = !isCurrentlyDark;
@@ -263,52 +271,32 @@ darkBtn.addEventListener('click', function() {
     document.documentElement.removeAttribute('data-dark-mode');
     darkBtn.classList.remove('rdr-active');
     }
+    persistReaderPreferences();
 });
-
-// ── Save Preferences ──
-const saveBtn = document.getElementById('rdr-save-btn');
-if (saveBtn) {
-    saveBtn.addEventListener('click', function() {
-    var currentSize = 'rdr-text-md';
-    FONT_SIZES.forEach(function(c) { if (document.body.classList.contains(c)) currentSize = c; });
-    var currentWidth = 'rdr-width-normal';
-    WIDTHS.forEach(function(c) { if (document.body.classList.contains(c)) currentWidth = c; });
-    var currentFont = 'rdr-font-normal';
-    FONT_FAMILIES.forEach(function(c) { if (document.body.classList.contains(c)) currentFont = c; });
-    var currentFocus = document.body.classList.contains('rdr-focus');
-    var currentDark = document.documentElement.getAttribute('data-dark-mode') === 'true';
-
-    localStorage.setItem('rdr-font-size', currentSize);
-    localStorage.setItem('rdr-width', currentWidth);
-    localStorage.setItem('rdr-font-family', currentFont);
-    localStorage.setItem('rdr-focus', currentFocus);
-    localStorage.setItem('knowflux-reading-dark-mode', currentDark);
-    localStorage.setItem(PREFERENCES_SAVED, 'true');
-
-    saveBtn.textContent = '\u2714 Preference Saved!';
-    setTimeout(function() { saveBtn.textContent = '\ud83d\udcbe Save Preferences'; }, 2000);
-    });
-}
 
 // ── Bookmark button (only for books) ──
 if (!isPoetryPage) {
     (function initBookmark() {
-    var bookmarkBtn = document.getElementById('rdr-bookmark-btn');
+    var bookmarkBtn = document.getElementById('rdr-bookmark-toggle');
     if (!bookmarkBtn) return;
     var params = new URLSearchParams(window.location.search);
     var bookName = params.get('book') || '';
     var pageNum  = params.get('page') || '';
-    if (!bookName || !pageNum) { bookmarkBtn.style.display = 'none'; return; }
+    if (!bookName || !pageNum) { bookmarkBtn.remove(); return; }
     var pageUrl = 'reader.html?book=' + bookName + '&page=' + pageNum;
     var storageKey = 'knowflux-bookmark-' + bookName;
     var currentBookmark = localStorage.getItem(storageKey);
     function updateBookmarkBtn() {
         if (currentBookmark === pageUrl) {
-        bookmarkBtn.textContent = '\u2705 Bookmarked';
         bookmarkBtn.classList.add('rdr-active');
+        bookmarkBtn.setAttribute('aria-pressed', 'true');
+        bookmarkBtn.setAttribute('aria-label', 'Remove bookmark');
+        bookmarkBtn.title = 'Bookmarked';
         } else {
-        bookmarkBtn.textContent = '\ud83d\udccd Bookmark';
         bookmarkBtn.classList.remove('rdr-active');
+        bookmarkBtn.setAttribute('aria-pressed', 'false');
+        bookmarkBtn.setAttribute('aria-label', 'Bookmark this page');
+        bookmarkBtn.title = 'Bookmark this page';
         }
     }
     updateBookmarkBtn();
